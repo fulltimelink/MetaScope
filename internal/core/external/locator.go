@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -19,31 +21,37 @@ type ToolStatus struct {
 	FFprobePath  string
 }
 
-// LocateTools probes configured paths or system PATH for exiftool and ffprobe.
+// LocateTools probes configured file/directory paths or system PATH for exiftool and ffprobe.
 func LocateTools(customExifTool, customFFprobe string) ToolStatus {
-	st := ToolStatus{}
-	if customExifTool != "" {
-		if p, err := exec.LookPath(customExifTool); err == nil {
-			st.ExifToolPath = p
-		}
+	return ToolStatus{
+		ExifToolPath: resolveToolPath(customExifTool, []string{"exiftool.exe", "exiftool(-k).exe", "exiftool"}),
+		FFprobePath:  resolveToolPath(customFFprobe, []string{"ffprobe.exe", "ffprobe"}),
 	}
-	if st.ExifToolPath == "" {
-		if p, err := exec.LookPath("exiftool"); err == nil {
-			st.ExifToolPath = p
-		}
-	}
+}
 
-	if customFFprobe != "" {
-		if p, err := exec.LookPath(customFFprobe); err == nil {
-			st.FFprobePath = p
+func resolveToolPath(custom string, candidates []string) string {
+	custom = strings.TrimSpace(custom)
+	if custom != "" {
+		if st, err := os.Stat(custom); err == nil {
+			if !st.IsDir() {
+				return custom
+			}
+			for _, name := range candidates {
+				cand := filepath.Join(custom, name)
+				if cst, err := os.Stat(cand); err == nil && !cst.IsDir() {
+					return cand
+				}
+			}
+		} else if p, err := exec.LookPath(custom); err == nil {
+			return p
 		}
 	}
-	if st.FFprobePath == "" {
-		if p, err := exec.LookPath("ffprobe"); err == nil {
-			st.FFprobePath = p
+	for _, name := range candidates {
+		if p, err := exec.LookPath(name); err == nil {
+			return p
 		}
 	}
-	return st
+	return ""
 }
 
 // ParseWithExifTool invokes exiftool in JSON mode to retrieve deep metadata groups.

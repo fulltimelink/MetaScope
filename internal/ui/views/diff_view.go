@@ -26,7 +26,7 @@ func DiffView(c *ui.Context, ctrl *app.Controller) {
 		st.RecomputeDiff()
 	}
 
-	ui.Column(c).Grow(1).Padding(14).Gap(10).Children(func() {
+	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Padding(14).Gap(10).Children(func() {
 		// Controls row
 		ui.Row(c).Gap(10).Children(func() {
 			ui.Text(c, "基准 A:").FontSize(12).Bold()
@@ -70,7 +70,7 @@ func DiffView(c *ui.Context, ctrl *app.Controller) {
 		})
 
 		// Diff rows
-		ui.Scroll(c).Grow(1).Children(func() {
+		ui.Scroll(c).Grow(1).MinHeight(0).Clip().Children(func() {
 			ui.Column(c).Gap(3).Children(func() {
 				for _, row := range res.Rows {
 					if st.DiffOnlyChanges && row.Status == model.DiffUnchanged {

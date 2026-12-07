@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/bep/imagemeta"
+	_ "github.com/gen2brain/heic"
 	_ "golang.org/x/image/bmp"
 	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"
@@ -73,79 +74,81 @@ func ParseImage(path, format string, mediaType model.MediaType) (*model.MediaMet
 	// Raw text map for AI metadata parser
 	aiCandidates := make(map[string]string)
 
-	// 1. Run bep/imagemeta
+	// 1. Run bep/imagemeta when format is supported
 	var gpsLatRef, gpsLonRef string
 	var gpsLatRaw, gpsLonRaw any
 
-	res, metaErr := imagemeta.Decode(imagemeta.Options{
-		R:           f,
-		ImageFormat: imagemeta.ImageFormatAuto,
-		Sources:     imagemeta.EXIF | imagemeta.IPTC | imagemeta.XMP | imagemeta.CONFIG,
-		ShouldHandleTag: func(tag imagemeta.TagInfo) bool {
-			return true
-		},
-		HandleTag: func(ti imagemeta.TagInfo) error {
-			rawStr := formatTagValue(ti.Value)
-			if rawStr == "" {
+	if imFmt, ok := mapImageMetaFormat(format); ok {
+		res, metaErr := imagemeta.Decode(imagemeta.Options{
+			R:           f,
+			ImageFormat: imFmt,
+			Sources:     imagemeta.EXIF | imagemeta.IPTC | imagemeta.XMP | imagemeta.CONFIG,
+			ShouldHandleTag: func(tag imagemeta.TagInfo) bool {
+				return true
+			},
+			HandleTag: func(ti imagemeta.TagInfo) error {
+				rawStr := formatTagValue(ti.Value)
+				if rawStr == "" {
+					return nil
+				}
+				// Keep potential AI fields
+				tagLower := strings.ToLower(ti.Tag)
+				if tagLower == "usercomment" || tagLower == "imagedescription" || tagLower == "description" || tagLower == "parameters" || tagLower == "software" {
+					aiCandidates[tagLower] = rawStr
+				}
+
+				gid, gname := classifyGroup(ti)
+				valStr := humanizeTag(ti.Tag, rawStr)
+				addEntry(gid, gname, ti.Tag, ti.Tag, valStr, rawStr)
+
+				// Populate summary fields
+				switch ti.Tag {
+				case "Make":
+					meta.Summary.CameraMake = valStr
+				case "Model":
+					meta.Summary.CameraModel = valStr
+				case "LensModel":
+					meta.Summary.LensModel = valStr
+				case "ExposureTime":
+					meta.Summary.ExposureTime = valStr
+				case "FNumber":
+					meta.Summary.FNumber = valStr
+				case "ISO", "ISOSpeedRatings", "PhotographicSensitivity":
+					if meta.Summary.ISO == "" {
+						meta.Summary.ISO = valStr
+					}
+				case "FocalLength":
+					meta.Summary.FocalLength = valStr
+				case "DateTimeOriginal", "CreateDate":
+					if meta.Summary.TakenAt == "" {
+						meta.Summary.TakenAt = valStr
+					}
+				case "Software":
+					if meta.Summary.Software == "" {
+						meta.Summary.Software = valStr
+					}
+				case "Orientation":
+					if n, err := strconv.Atoi(strings.Fields(rawStr)[0]); err == nil {
+						meta.Summary.Orientation = n
+					}
+				case "GPSLatitudeRef":
+					gpsLatRef = strings.ToUpper(strings.TrimSpace(rawStr))
+				case "GPSLongitudeRef":
+					gpsLonRef = strings.ToUpper(strings.TrimSpace(rawStr))
+				case "GPSLatitude":
+					gpsLatRaw = ti.Value
+				case "GPSLongitude":
+					gpsLonRaw = ti.Value
+				}
 				return nil
-			}
-			// Keep potential AI fields
-			tagLower := strings.ToLower(ti.Tag)
-			if tagLower == "usercomment" || tagLower == "imagedescription" || tagLower == "description" || tagLower == "parameters" || tagLower == "software" {
-				aiCandidates[tagLower] = rawStr
-			}
-
-			gid, gname := classifyGroup(ti)
-			valStr := humanizeTag(ti.Tag, rawStr)
-			addEntry(gid, gname, ti.Tag, ti.Tag, valStr, rawStr)
-
-			// Populate summary fields
-			switch ti.Tag {
-			case "Make":
-				meta.Summary.CameraMake = valStr
-			case "Model":
-				meta.Summary.CameraModel = valStr
-			case "LensModel":
-				meta.Summary.LensModel = valStr
-			case "ExposureTime":
-				meta.Summary.ExposureTime = valStr
-			case "FNumber":
-				meta.Summary.FNumber = valStr
-			case "ISO", "ISOSpeedRatings", "PhotographicSensitivity":
-				if meta.Summary.ISO == "" {
-					meta.Summary.ISO = valStr
-				}
-			case "FocalLength":
-				meta.Summary.FocalLength = valStr
-			case "DateTimeOriginal", "CreateDate":
-				if meta.Summary.TakenAt == "" {
-					meta.Summary.TakenAt = valStr
-				}
-			case "Software":
-				if meta.Summary.Software == "" {
-					meta.Summary.Software = valStr
-				}
-			case "Orientation":
-				if n, err := strconv.Atoi(strings.Fields(rawStr)[0]); err == nil {
-					meta.Summary.Orientation = n
-				}
-			case "GPSLatitudeRef":
-				gpsLatRef = strings.ToUpper(strings.TrimSpace(rawStr))
-			case "GPSLongitudeRef":
-				gpsLonRef = strings.ToUpper(strings.TrimSpace(rawStr))
-			case "GPSLatitude":
-				gpsLatRaw = ti.Value
-			case "GPSLongitude":
-				gpsLonRaw = ti.Value
-			}
-			return nil
-		},
-	})
-	if metaErr != nil {
-		meta.Warnings = append(meta.Warnings, "L1 imagemeta: "+metaErr.Error())
-	} else if res.ImageConfig.Width > 0 && res.ImageConfig.Height > 0 {
-		meta.Summary.Width = res.ImageConfig.Width
-		meta.Summary.Height = res.ImageConfig.Height
+			},
+		})
+		if metaErr != nil {
+			meta.Warnings = append(meta.Warnings, "L1 imagemeta: "+metaErr.Error())
+		} else if res.ImageConfig.Width > 0 && res.ImageConfig.Height > 0 {
+			meta.Summary.Width = res.ImageConfig.Width
+			meta.Summary.Height = res.ImageConfig.Height
+		}
 	}
 
 	// Fallback dimension detection via Go stdlib image.DecodeConfig
@@ -208,6 +211,37 @@ func ParseImage(path, format string, mediaType model.MediaType) (*model.MediaMet
 	meta.Groups = orderGroups(groupMap)
 	meta.ParseDuration = time.Since(start)
 	return meta, nil
+}
+
+func mapImageMetaFormat(format string) (imagemeta.ImageFormat, bool) {
+	switch format {
+	case "JPEG":
+		return imagemeta.JPEG, true
+	case "PNG":
+		return imagemeta.PNG, true
+	case "WebP":
+		return imagemeta.WebP, true
+	case "TIFF":
+		return imagemeta.TIFF, true
+	case "HEIC":
+		return imagemeta.HEIF, true
+	case "AVIF":
+		return imagemeta.AVIF, true
+	case "DNG":
+		return imagemeta.DNG, true
+	case "CR2":
+		return imagemeta.CR2, true
+	case "NEF":
+		return imagemeta.NEF, true
+	case "ARW":
+		return imagemeta.ARW, true
+	case "PEF":
+		return imagemeta.PEF, true
+	case "GIF":
+		return imagemeta.GIF, true
+	default:
+		return imagemeta.ImageFormatAuto, false
+	}
 }
 
 func classifyGroup(ti imagemeta.TagInfo) (string, string) {
@@ -278,14 +312,20 @@ func formatTagValue(v any) string {
 func humanizeTag(tag, raw string) string {
 	switch tag {
 	case "FNumber":
-		if f, err := strconv.ParseFloat(raw, 64); err == nil && f > 0 {
+		if f, err := parseRatioOrFloat(raw); err == nil && f > 0 {
 			return fmt.Sprintf("f/%.1f", f)
 		}
 	case "FocalLength":
-		if f, err := strconv.ParseFloat(raw, 64); err == nil && f > 0 {
+		if f, err := parseRatioOrFloat(raw); err == nil && f > 0 {
+			if f < 10 {
+				return fmt.Sprintf("%.1f mm", f)
+			}
 			return fmt.Sprintf("%.0f mm", f)
 		}
 	case "ExposureTime":
+		if strings.Contains(raw, "/") {
+			return raw + " s"
+		}
 		if f, err := strconv.ParseFloat(raw, 64); err == nil && f > 0 {
 			if f < 1.0 {
 				return fmt.Sprintf("1/%.0f s", 1.0/f)

@@ -1,6 +1,7 @@
 package views
 
 import (
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"metascope/internal/app"
@@ -12,8 +13,8 @@ func SettingsModal(c *ui.Context, ctrl *app.Controller) {
 	st := ctrl.State
 
 	ui.Modal(c, &st.SettingsOpen, func() {
-		ui.Column(c).Width(480).Background(th.Background).Radius(10).Border(1, th.Border).Padding(18).Gap(12).Children(func() {
-			ui.Text(c, "MetaScope 设置").FontSize(16).Bold()
+		ui.Column(c).Width(560).Background(th.Background).Radius(10).Border(1, th.Border).Padding(18).Gap(12).Children(func() {
+			ui.Text(c, "MetaScope · 观元 设置").FontSize(16).Bold()
 
 			ui.Divider(c)
 
@@ -33,10 +34,41 @@ func SettingsModal(c *ui.Context, ctrl *app.Controller) {
 				}
 			})
 
-			// Custom L2 tool paths
+			// Custom L2 tool paths: ExifTool
 			ui.Column(c).Gap(4).Children(func() {
-				ui.Text(c, "ExifTool 可执行文件路径（留空则自动从 PATH 探测）").FontSize(12).TextColor(th.TextMuted)
-				ui.TextInput(c, &st.Config.ExifToolPath)
+				ui.Text(c, "ExifTool 路径（可选择可执行文件或所在目录，留空则自动探测 PATH）").FontSize(12).TextColor(th.TextMuted)
+				ui.Row(c).Gap(6).Children(func() {
+					ui.TextInput(c, &st.Config.ExifToolPath).Grow(1)
+					if ui.Button(c, "选文件").Clicked() {
+						go func() {
+							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+								Parent: ctrl.Win,
+								Title:  "选择 ExifTool 可执行文件",
+							})
+							if err == nil && len(paths) > 0 && ctrl.Win != nil {
+								p := paths[0]
+								ctrl.Win.Update(func() {
+									st.Config.ExifToolPath = p
+								})
+							}
+						}()
+					}
+					if ui.Button(c, "选目录").Clicked() {
+						go func() {
+							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+								Parent:    ctrl.Win,
+								Title:     "选择 ExifTool 所在目录",
+								Directory: true,
+							})
+							if err == nil && len(paths) > 0 && ctrl.Win != nil {
+								p := paths[0]
+								ctrl.Win.Update(func() {
+									st.Config.ExifToolPath = p
+								})
+							}
+						}()
+					}
+				})
 				if ctrl.Router.Tools.ExifToolPath != "" {
 					ui.Text(c, "当前已检测到: "+ctrl.Router.Tools.ExifToolPath).FontSize(11).TextColor(th.Success)
 				} else {
@@ -44,9 +76,46 @@ func SettingsModal(c *ui.Context, ctrl *app.Controller) {
 				}
 			})
 
+			// Custom L2 tool paths: FFprobe
 			ui.Column(c).Gap(4).Children(func() {
-				ui.Text(c, "FFprobe 可执行文件路径（留空则自动从 PATH 探测）").FontSize(12).TextColor(th.TextMuted)
-				ui.TextInput(c, &st.Config.FFprobePath)
+				ui.Text(c, "FFprobe 路径（可选择可执行文件或所在目录，留空则自动探测 PATH）").FontSize(12).TextColor(th.TextMuted)
+				ui.Row(c).Gap(6).Children(func() {
+					ui.TextInput(c, &st.Config.FFprobePath).Grow(1)
+					if ui.Button(c, "选文件").Clicked() {
+						go func() {
+							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+								Parent: ctrl.Win,
+								Title:  "选择 FFprobe 可执行文件",
+							})
+							if err == nil && len(paths) > 0 && ctrl.Win != nil {
+								p := paths[0]
+								ctrl.Win.Update(func() {
+									st.Config.FFprobePath = p
+								})
+							}
+						}()
+					}
+					if ui.Button(c, "选目录").Clicked() {
+						go func() {
+							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+								Parent:    ctrl.Win,
+								Title:     "选择 FFprobe 所在目录",
+								Directory: true,
+							})
+							if err == nil && len(paths) > 0 && ctrl.Win != nil {
+								p := paths[0]
+								ctrl.Win.Update(func() {
+									st.Config.FFprobePath = p
+								})
+							}
+						}()
+					}
+				})
+				if ctrl.Router.Tools.FFprobePath != "" {
+					ui.Text(c, "当前已检测到: "+ctrl.Router.Tools.FFprobePath).FontSize(11).TextColor(th.Success)
+				} else {
+					ui.Text(c, "未检测到 FFprobe（仍可使用 L1 纯 Go 引擎解析 MP4/MOV/MKV）").FontSize(11).TextColor(th.TextMuted)
+				}
 			})
 
 			// Map provider

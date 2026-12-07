@@ -15,7 +15,7 @@ func BatchView(c *ui.Context, ctrl *app.Controller) {
 	th := c.Theme()
 	st := ctrl.State
 
-	ui.Column(c).Grow(1).Padding(14).Gap(10).Children(func() {
+	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Padding(14).Gap(10).Children(func() {
 		// Action bar
 		ui.Row(c).Gap(10).Children(func() {
 			if ui.PrimaryButton(c, "选择文件夹扫描").Clicked() {
@@ -76,7 +76,7 @@ func BatchView(c *ui.Context, ctrl *app.Controller) {
 		})
 
 		// Table rows
-		ui.Scroll(c).Grow(1).Children(func() {
+		ui.Scroll(c).Grow(1).MinHeight(0).Clip().Children(func() {
 			ui.Column(c).Gap(3).Children(func() {
 				for idx, item := range st.Items {
 					if !matchBatchFilter(item, st.BatchFilterMode) {

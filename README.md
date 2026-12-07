@@ -1,6 +1,6 @@
-# MetaScope
+# MetaScope · 观元
 
-**MetaScope** 是一款基于 [MyGo](https://github.com/egoist/mygo) Native UI（纯 Go、零 CGO、GPU 硬件加速）打造的跨平台图片与视频元数据桌面检视与隐私治理工具。
+**MetaScope（观元）** 是一款基于 [MyGo](https://github.com/egoist/mygo) Native UI（纯 Go、零 CGO、GPU 硬件加速）打造的跨平台图片与视频元数据桌面检视与隐私治理工具。
 
 ## 核心特性
 

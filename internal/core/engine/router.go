@@ -43,7 +43,7 @@ func (r *Router) ParseL1(path string) (*model.MediaMetadata, error) {
 		meta, err = builtin.ParseMP4(path, info.Format)
 	case "MKV", "WebM":
 		meta, err = builtin.ParseMKV(path, info.Format)
-	case "JPEG", "PNG", "WebP", "GIF", "TIFF", "BMP", "HEIC", "AVIF", "DNG":
+	case "JPEG", "PNG", "WebP", "GIF", "TIFF", "BMP", "HEIC", "AVIF", "DNG", "CR2", "NEF", "ARW", "PEF":
 		meta, err = builtin.ParseImage(path, info.Format, info.MediaType)
 	default:
 		// For RAW or unsupported L1 containers, still return file-level metadata

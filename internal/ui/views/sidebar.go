@@ -16,7 +16,7 @@ func Sidebar(c *ui.Context, ctrl *app.Controller) {
 	st := ctrl.State
 	cur := st.Current()
 
-	ui.Column(c).Width(270).Background(th.Surface).Padding(12).Gap(10).Children(func() {
+	ui.Column(c).Width(270).MinHeight(0).Clip().Background(th.Surface).Padding(12).Gap(10).Children(func() {
 		// Preview box
 		ui.Column(c).Background(th.Background).Radius(8).Border(1, th.Border).Padding(8).Gap(6).Children(func() {
 			if cur == nil {

@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/ui"
+	_ "github.com/gen2brain/heic"
 	_ "golang.org/x/image/bmp"
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/tiff"

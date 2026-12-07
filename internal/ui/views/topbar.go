@@ -13,7 +13,7 @@ func TopBar(c *ui.Context, ctrl *app.Controller) {
 	st := ctrl.State
 
 	ui.Row(c).Padding(10, 14).Gap(10).Background(th.Surface).Children(func() {
-		ui.Text(c, "MetaScope").FontSize(16).Bold().TextColor(th.Text)
+		ui.Text(c, "MetaScope · 观元").FontSize(16).Bold().TextColor(th.Text)
 
 		ui.Box(c).Width(8)
 

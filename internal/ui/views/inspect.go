@@ -19,8 +19,8 @@ func InspectView(c *ui.Context, ctrl *app.Controller) {
 	cur := st.Current()
 
 	if cur == nil {
-		ui.Column(c).Grow(1).Center().Gap(10).Padding(32).Children(func() {
-			ui.Text(c, "MetaScope — 图片与视频元数据检视台").FontSize(20).Bold().TextColor(th.Text)
+		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Center().Gap(10).Padding(32).Children(func() {
+			ui.Text(c, "MetaScope · 观元 — 图片与视频元数据检视台").FontSize(20).Bold().TextColor(th.Text)
 			ui.Text(c, "直接拖拽图片、视频或整个文件夹到此窗口，支持 EXIF / IPTC / XMP / 视频流 / AI 生图参数解析与无损隐私脱敏。").FontSize(13).TextColor(th.TextMuted)
 			if ui.PrimaryButton(c, "选择图片或视频文件").Clicked() {
 				go func() {
@@ -38,7 +38,7 @@ func InspectView(c *ui.Context, ctrl *app.Controller) {
 		return
 	}
 
-	ui.Column(c).Grow(1).Padding(14).Gap(10).Children(func() {
+	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Clip().Padding(14).Gap(10).Children(func() {
 		// File title bar
 		ui.Row(c).Gap(8).Children(func() {
 			ui.Text(c, cur.FileName).FontSize(16).Bold().SingleLine().TruncateMiddle().Grow(1)
@@ -84,7 +84,7 @@ func InspectView(c *ui.Context, ctrl *app.Controller) {
 
 func renderOverviewTab(c *ui.Context, ctrl *app.Controller, cur *model.MediaMetadata) {
 	th := c.Theme()
-	ui.Scroll(c).Grow(1).Children(func() {
+	ui.Scroll(c).Grow(1).MinHeight(0).Clip().Children(func() {
 		ui.Column(c).Gap(12).Children(func() {
 			// Privacy alert banner if GPS detected
 			if cur.Summary.HasGPS {
@@ -181,7 +181,7 @@ func renderAllTagsTab(c *ui.Context, ctrl *app.Controller, cur *model.MediaMetad
 		return
 	}
 
-	ui.Scroll(c).Grow(1).Children(func() {
+	ui.Scroll(c).Grow(1).MinHeight(0).Clip().Children(func() {
 		ui.Column(c).Gap(8).Children(func() {
 			for _, g := range groups {
 				open := st.GroupOpen[g.ID]
@@ -228,7 +228,7 @@ func renderAITab(c *ui.Context, ctrl *app.Controller, cur *model.MediaMetadata) 
 	}
 
 	ai := cur.AI
-	ui.Scroll(c).Grow(1).Children(func() {
+	ui.Scroll(c).Grow(1).MinHeight(0).Clip().Children(func() {
 		ui.Column(c).Gap(12).Children(func() {
 			// Header & quick copy buttons
 			ui.Row(c).Gap(8).Children(func() {
@@ -301,7 +301,7 @@ func renderPrivacyTab(c *ui.Context, ctrl *app.Controller, cur *model.MediaMetad
 	th := c.Theme()
 	st := ctrl.State
 
-	ui.Scroll(c).Grow(1).Children(func() {
+	ui.Scroll(c).Grow(1).MinHeight(0).Clip().Children(func() {
 		ui.Column(c).Gap(12).Children(func() {
 			// Clean action card
 			ui.Column(c).Background(th.Surface).Border(1, th.Border).Radius(8).Padding(12).Gap(8).Children(func() {
@@ -368,8 +368,10 @@ func renderRawTab(c *ui.Context, ctrl *app.Controller, cur *model.MediaMetadata)
 		}
 	})
 
-	ui.Scroll(c).Grow(1).Background(th.Surface).Radius(8).Border(1, th.Border).Padding(10).Children(func() {
-		ui.Text(c, st.RawJSONCache).FontSize(12).Selectable()
+	ui.Scroll(c).Grow(1).MinHeight(0).Clip().Background(th.Surface).Radius(8).Border(1, th.Border).Children(func() {
+		ui.Column(c).Padding(10).Children(func() {
+			ui.Text(c, st.RawJSONCache).FontSize(12).Selectable()
+		})
 	})
 }
 

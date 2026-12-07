@@ -18,7 +18,7 @@ func RootView(ctrl *app.Controller) func(c *ui.Context) {
 			views.TopBar(c, ctrl)
 
 			// Main body: Left Sidebar + Right Workspace
-			ui.Row(c).Grow(1).Children(func() {
+			ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Clip().Children(func() {
 				views.Sidebar(c, ctrl)
 				ui.Divider(c)
 
@@ -36,7 +36,7 @@ func RootView(ctrl *app.Controller) func(c *ui.Context) {
 			ui.Divider(c)
 			ui.Row(c).Background(th.Surface).Padding(6, 14).Gap(10).Children(func() {
 				ui.Text(c, st.StatusText).FontSize(12).TextColor(th.TextMuted).Grow(1).SingleLine().TruncateMiddle()
-				ui.Text(c, "MetaScope v1.0 · Pure Go (CGO_ENABLED=0)").FontSize(11).TextColor(th.TextMuted)
+				ui.Text(c, "MetaScope · 观元 v1.0 · Pure Go (CGO_ENABLED=0)").FontSize(11).TextColor(th.TextMuted)
 			})
 		})
 
